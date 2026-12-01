@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Vids Hub — Multi-Account Launcher</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #182235;
+      --border: #23304a;
+      --border-strong: #33466b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --emerald: #10b981;
+      --emerald-hover: #059669;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --radius: 14px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top right, rgba(59, 130, 246, 0.1), transparent 38%),
+                  radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.08), transparent 36%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(9, 13, 22, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.32);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .status-pill.connected {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+      background: var(--emerald-soft);
+    }
+
+    .status-pill.connected .status-dot {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: all 0.16s ease;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: #1f2b42;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-open {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+      padding: 9px 16px;
+      flex: 1;
+    }
+
+    .btn-open:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-icon:hover:not(:disabled) {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: #21304b;
+    }
+
+    .btn-icon.danger:hover:not(:disabled) {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+      background: var(--red-soft);
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 22px 56px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .stat-icon.blue { background: var(--blue-soft); color: #60a5fa; }
+    .stat-icon.green { background: var(--emerald-soft); color: #34d399; }
+    .stat-icon.amber { background: var(--amber-soft); color: #fbbf24; }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+      max-width: 420px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--dim);
+      pointer-events: none;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--primary);
+    }
+
+    .hint-text {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .accounts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(335px, 1fr));
+      gap: 16px;
+    }
+
+    .account-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+      position: relative;
+    }
+
+    .account-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+
+    .account-card.active-card {
+      border-color: rgba(16, 185, 129, 0.55);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25), var(--shadow);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+      color: #fff;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    }
+
+    .card-title-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-url {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-email { display: none !important;
+      font-size: 12.5px;
+      color: #93c5fd;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .badge.chrome {
+      background: rgba(139, 92, 246, 0.14);
+      border-color: rgba(139, 92, 246, 0.38);
+      color: #c4b5fd;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.active {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+
+    .badge.valid {
+      background: var(--blue-soft);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+    }
+
+    .badge.warn {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+
+    .badge.expired {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .card-notes {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      word-break: break-word;
+    }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--dim);
+      padding-top: 2px;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: 18px;
+      padding: 48px 24px;
+      text-align: center;
+      display: none;
+    }
+
+    .empty-state.visible {
+      display: block;
+    }
+
+    .empty-state h3 {
+      font-size: 17px;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin-bottom: 18px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 580px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+
+    .field label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0b111e;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .field textarea {
+      min-height: 150px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .cookie-preview {
+      font-size: 12px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      background: #0b111e;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .cookie-preview.ok {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .cookie-preview.err {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .file-btn {
+      font-size: 11.5px;
+      color: #60a5fa;
+      background: none;
+      padding: 0;
+      font-weight: 600;
+    }
+
+    .file-btn:hover { text-decoration: underline; }
+
+    .toast-wrap {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 90;
+    }
+
+    .toast {
+      padding: 11px 16px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      max-width: 380px;
+      animation: slideIn 0.2s ease;
+    }
+
+    .toast.success {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: #0d2b22;
+      color: #a7f3d0;
+    }
+
+    .toast.error {
+      border-color: rgba(239, 68, 68, 0.5);
+      background: #2f1318;
+      color: #fecaca;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    body.client-mode .topbar-actions .btn,
+    body.client-mode .card-actions .btn-icon {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="14" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 18v3" />
+          </svg>
+        </div>
+        <div>
+          <h1>Google Vids Hub</h1>
+          <p>1-Click Multi-Account Chrome Tab &amp; Session Launcher</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="chromeStatusPill" class="status-pill" title="Chrome Remote Debugging Port 19236">
+          <span class="status-dot"></span>
+          <span id="chromeStatusText">Checking Chrome...</span>
+        </div>
+
+        <button class="btn" onclick="openFreshLogin()" title="Clear Google Vids cookies in Chrome and open a fresh login tab">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          Fresh Login Tab
+        </button>
+
+        <button class="btn" onclick="openCaptureModal()" title="Save cookies from currently logged-in Chrome tab">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Capture Chrome
+        </button>
+
+        <button class="btn btn-primary" onclick="openAddModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <line x1="19" y1="8" x2="19" y2="14"/>
+            <line x1="22" y1="11" x2="16" y2="11"/>
+          </svg>
+          Add Account
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <div>
+          <div class="stat-label">Saved Accounts</div>
+          <div id="statTotal" class="stat-value">0</div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon green">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="stat-label">Active in Chrome Tab</div>
+          <div id="statActive" class="stat-value">None</div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon amber">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M3 9h18"/>
+          </svg>
+        </div>
+        <div>
+          <div class="stat-label">Open Modes</div>
+          <div class="stat-value" style="font-size:15px;">New Tab / Isolated Window</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input id="searchInput" type="text" placeholder="Search by name, Gmail, Chrome profile, or notes..." oninput="renderAccounts()" />
+      </div>
+      <div class="hint-text">Click <strong>Open</strong> to inject cookies &amp; launch in a new Chrome tab</div>
+    </div>
+
+    <div id="accountsGrid" class="accounts-grid"></div>
+
+    <div id="emptyState" class="empty-state">
+      <h3>No saved accounts yet</h3>
+      <p>Click <strong>Add Account</strong> to paste your cookies JSON, or <strong>Capture Chrome</strong> if you're already signed in.</p>
+      <button class="btn btn-primary" onclick="openAddModal()">+ Add First Account</button>
+    </div>
+  </main>
+
+  <!-- Add / Edit Account Modal -->
+  <div id="accountModal" class="modal-backdrop" onclick="if(event.target===this) closeAccountModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add Account</h2>
+        <button class="btn-icon" onclick="closeAccountModal()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editAccountId" />
+        <div class="form-row">
+          <div class="field">
+            <label for="accName">Account Name (auto if blank)</label>
+            <input id="accName" type="text" placeholder="Auto-detected from Google Vids / Chrome" />
+          </div>
+          <div class="field">
+            <label for="accEmail">Gmail Address</label>
+            <input id="accEmail" type="text" placeholder="e.g. user@example.com" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="accChromeProfile">Chrome Profile Name</label>
+            <input id="accChromeProfile" type="text" placeholder="e.g. usup pk (Default)" />
+          </div>
+          <div class="field">
+            <label for="accUrl">Target URL (auto-detected if blank)</label>
+            <input id="accUrl" type="text" placeholder="https://docs.google.com/videos/" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="accNotes">Notes / Label (optional)</label>
+          <input id="accNotes" type="text" placeholder="e.g. Pro Plan / Video Gen" />
+        </div>
+
+        <div class="field">
+          <label for="accCookies">
+            <span>Cookies JSON Array *</span>
+            <span>
+              <input id="cookieFileInput" type="file" accept=".json,application/json" style="display:none" onchange="handleCookieFile(event)" />
+              <button type="button" class="file-btn" onclick="document.getElementById('cookieFileInput').click()">Load .json File</button>
+            </span>
+          </label>
+          <textarea id="accCookies" placeholder='Paste Cookie-Editor JSON array here: [{"domain": ".google.com", "name": "...", "value": "..."}]' oninput="previewCookies()"></textarea>
+        </div>
+
+        <div id="cookiePreview" class="cookie-preview">Paste cookie JSON above to validate format.</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeAccountModal()">Cancel</button>
+        <button id="btnSaveAccount" class="btn btn-primary" onclick="saveAccount()">Save Account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Capture from Chrome Modal -->
+  <div id="captureModal" class="modal-backdrop" onclick="if(event.target===this) closeCaptureModal()">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <h2>Capture Active Chrome Session</h2>
+        <button class="btn-icon" onclick="closeCaptureModal()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="capName">Account Name (auto if blank)</label>
+          <input id="capName" type="text" placeholder="Auto-detected from Google Vids / Chrome" />
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="capEmail">Gmail (optional)</label>
+            <input id="capEmail" type="text" placeholder="e.g. user@gmail.com" />
+          </div>
+          <div class="field">
+            <label for="capChromeProfile">Chrome Profile (optional)</label>
+            <input id="capChromeProfile" type="text" placeholder="e.g. Profile 156" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="capDomain">Domain Filter</label>
+            <input id="capDomain" type="text" value="google.com" />
+          </div>
+          <div class="field">
+            <label for="capUrl">Target URL</label>
+            <input id="capUrl" type="text" value="https://docs.google.com/videos/" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="capNotes">Notes (optional)</label>
+          <input id="capNotes" type="text" placeholder="Account notes or email" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeCaptureModal()">Cancel</button>
+        <button id="btnCaptureSave" class="btn btn-primary" onclick="captureFromChrome()">Capture &amp; Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script>
+    let accounts = [];
+    let activeAccountId = null;
+
+    function showToast(msg, type = "info") {
+      const wrap = document.getElementById("toastWrap");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 200);
+      }, 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatTime(iso) {
+      if (!iso) return "Never";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function getAvatarGradient(name) {
+      const palettes = [
+        "linear-gradient(135deg, #3b82f6, #06b6d4)",
+        "linear-gradient(135deg, #10b981, #14b8a6)",
+        "linear-gradient(135deg, #8b5cf6, #6366f1)",
+        "linear-gradient(135deg, #f59e0b, #ef4444)",
+        "linear-gradient(135deg, #ec4899, #8b5cf6)",
+      ];
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      return palettes[Math.abs(hash) % palettes.length];
+    }
+
+    function getInitials(name) {
+      const parts = String(name || "?").trim().split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return String(name || "?").slice(0, 2).toUpperCase();
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        document.body.classList.toggle("client-mode", data.syncMode === "client");
+        const prevActive = activeAccountId;
+        activeAccountId = data.activeAccountId || null;
+        if (prevActive !== activeAccountId && accounts.length > 0) {
+          renderAccounts();
+        }
+        const pill = document.getElementById("chromeStatusPill");
+        const txt = document.getElementById("chromeStatusText");
+        if (data.chromeConnected) {
+          pill.classList.add("connected");
+          txt.textContent = `Chrome Ready (:${data.cdpPort})`;
+        } else {
+          pill.classList.remove("connected");
+          txt.textContent = `Chrome Auto-Launch (:${data.cdpPort})`;
+        }
+      } catch (e) {
+        document.getElementById("chromeStatusText").textContent = "Server Offline";
+      }
+    }
+
+    async function loadAccounts() {
+      try {
+        const res = await fetch("/api/accounts");
+        const data = await res.json();
+        accounts = data.accounts || [];
+        activeAccountId = data.activeAccountId || null;
+        renderAccounts();
+      } catch (e) {
+        showToast("Failed to load accounts: " + e.message, "error");
+      }
+    }
+
+    function renderAccounts() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = accounts.filter(acc => {
+        if (!q) return true;
+        return (
+          acc.name.toLowerCase().includes(q) ||
+          (acc.email || "").toLowerCase().includes(q) ||
+          (acc.chromeProfile || "").toLowerCase().includes(q) ||
+          (acc.domain || "").toLowerCase().includes(q) ||
+          (acc.notes || "").toLowerCase().includes(q) ||
+          (acc.url || "").toLowerCase().includes(q)
+        );
+      });
+
+      document.getElementById("statTotal").textContent = accounts.length;
+      const activeAcc = accounts.find(a => a.id === activeAccountId);
+      document.getElementById("statActive").textContent = activeAcc ? activeAcc.name : "None";
+
+      const grid = document.getElementById("accountsGrid");
+      const empty = document.getElementById("emptyState");
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.add("visible");
+        return;
+      }
+
+      empty.classList.remove("visible");
+      grid.innerHTML = filtered.map(acc => {
+        const isActive = acc.id === activeAccountId;
+        const exp = acc.expiry || {};
+        let expBadge = `<span class="badge">Session</span>`;
+        if (exp.status === "valid") {
+          expBadge = `<span class="badge valid">Valid • ${exp.daysLeft}d left</span>`;
+        } else if (exp.status === "expiring_soon") {
+          expBadge = `<span class="badge warn">Expiring • ${exp.daysLeft}d</span>`;
+        } else if (exp.status === "expired") {
+          expBadge = `<span class="badge expired">Expired</span>`;
+        }
+
+        return `
+          <article class="account-card ${isActive ? "active-card" : ""}">
+            <div class="card-top">
+              <div class="avatar" style="background:${getAvatarGradient(acc.name)}">${escapeHtml(getInitials(acc.name))}</div>
+              <div class="card-title-wrap">
+                <div class="card-title-row">
+                  <div class="card-title" title="${escapeHtml(acc.name)}">${escapeHtml(acc.name)}</div>
+                </div>
+                ${acc.email ? `<div class="card-email" title="${escapeHtml(acc.email)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>${escapeHtml(acc.email)}</div>` : ""}
+                <div class="card-url" title="${escapeHtml(acc.url)}">${escapeHtml(acc.url)}</div>
+              </div>
+            </div>
+
+            <div class="badges">
+              ${isActive ? `<span class="badge active">● Active in Chrome</span>` : ""}
+              ${acc.chromeProfile ? `<span class="badge chrome" title="Chrome Profile">Chrome: ${escapeHtml(acc.chromeProfile)}</span>` : ""}
+              <span class="badge">${escapeHtml(acc.domain)}</span>
+              <span class="badge">${acc.cookieCount} cookies</span>
+              ${expBadge}
+            </div>
+
+            ${acc.notes ? `<div class="card-notes">${escapeHtml(acc.notes)}</div>` : ""}
+
+            <div class="card-meta">
+              <span>Last opened: ${formatTime(acc.lastOpenedAt)}</span>
+              <span>Opens: ${acc.openCount || 0}</span>
+            </div>
+
+            <div class="card-actions">
+              <button class="btn btn-open" id="openBtn_${acc.id}" onclick="openAccount('${acc.id}', 'tab')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                  <polyline points="15 3 21 3 21 9"/>
+                  <line x1="10" y1="14" x2="21" y2="3"/>
+                </svg>
+                Open
+              </button>
+
+              <button class="btn-icon" onclick="openAccount('${acc.id}', 'isolated')" title="Open in Isolated Window (run multiple accounts simultaneously)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2"/>
+                  <path d="M9 3v18"/>
+                </svg>
+              </button>
+
+              <button class="btn-icon" onclick="copyCookies('${acc.id}')" title="Copy Cookies JSON">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+
+              <button class="btn-icon" onclick="openEditModal('${acc.id}')" title="Edit Account">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+              </button>
+
+              <button class="btn-icon danger" onclick="deleteAccount('${acc.id}', '${escapeHtml(acc.name).replace(/'/g, "\\'")}')" title="Delete Account">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function openAccount(id, mode = "tab") {
+      const btn = document.getElementById("openBtn_" + id);
+      const origHtml = btn ? btn.innerHTML : "";
+      if (btn && mode === "tab") {
+        btn.disabled = true;
+        btn.textContent = "Opening...";
+      }
+      try {
+        const res = await fetch(`/api/accounts/${id}/open`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || "Failed to open account");
+        }
+        activeAccountId = data.activeAccountId;
+        const r = data.result || {};
+        const label = mode === "isolated" ? "isolated window" : "new Chrome tab";
+        showToast(`Opened "${data.account.name}" in ${label} (${r.injectedCookies || 0} cookies loaded)`, "success");
+        await loadHealth();
+        await loadAccounts();
+      } catch (e) {
+        showToast("Error: " + e.message, "error");
+      } finally {
+        if (btn && mode === "tab") {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      }
+    }
+
+    async function copyCookies(id) {
+      try {
+        const res = await fetch(`/api/accounts/${id}/cookies`);
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || "Copy failed");
+        await navigator.clipboard.writeText(JSON.stringify(data.cookies, null, 2));
+        showToast(`Copied ${data.cookies.length} cookies for "${data.name}"`, "success");
+      } catch (e) {
+        showToast("Copy error: " + e.message, "error");
+      }
+    }
+
+    async function deleteAccount(id, name) {
+      if (!confirm(`Delete account "${name}"?`)) return;
+      try {
+        const res = await fetch(`/api/accounts/${id}`, { method: "DELETE" });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || "Delete failed");
+        showToast(`Deleted "${name}"`, "success");
+        await loadAccounts();
+      } catch (e) {
+        showToast("Delete error: " + e.message, "error");
+      }
+    }
+
+    async function openFreshLogin() {
+      try {
+        const res = await fetch("/api/chrome/fresh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ domain: "google.com", url: "https://docs.google.com/videos/" }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || "Failed");
+        activeAccountId = null;
+        showToast("Cleared Google Vids cookies & opened a fresh login tab in Chrome", "success");
+        await loadHealth();
+        await loadAccounts();
+      } catch (e) {
+        showToast("Error: " + e.message, "error");
+      }
+    }
+
+    function openAddModal() {
+      document.getElementById("editAccountId").value = "";
+      document.getElementById("modalTitle").textContent = "Add New Account";
+      document.getElementById("accName").value = "";
+      document.getElementById("accEmail").value = "";
+      document.getElementById("accChromeProfile").value = "";
+      document.getElementById("accUrl").value = "";
+      document.getElementById("accNotes").value = "";
+      document.getElementById("accCookies").value = "";
+      document.getElementById("cookiePreview").className = "cookie-preview";
+      document.getElementById("cookiePreview").textContent = "Paste cookie JSON above to validate format.";
+      document.getElementById("accountModal").classList.add("open");
+      setTimeout(() => document.getElementById("accCookies").focus(), 60);
+    }
+
+    async function openEditModal(id) {
+      const acc = accounts.find(a => a.id === id);
+      if (!acc) return;
+      document.getElementById("editAccountId").value = id;
+      document.getElementById("modalTitle").textContent = `Edit "${acc.name}"`;
+      document.getElementById("accName").value = acc.name;
+      document.getElementById("accEmail").value = acc.email || "";
+      document.getElementById("accChromeProfile").value = acc.chromeProfile || "";
+      document.getElementById("accUrl").value = acc.url || "";
+      document.getElementById("accNotes").value = acc.notes || "";
+      document.getElementById("accCookies").value = "";
+      document.getElementById("accountModal").classList.add("open");
+
+      try {
+        const res = await fetch(`/api/accounts/${id}/cookies`);
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById("accCookies").value = JSON.stringify(data.cookies, null, 2);
+          previewCookies();
+        }
+      } catch (e) {}
+    }
+
+    function closeAccountModal() {
+      document.getElementById("accountModal").classList.remove("open");
+    }
+
+    function previewCookies() {
+      const raw = document.getElementById("accCookies").value.trim();
+      const box = document.getElementById("cookiePreview");
+      if (!raw) {
+        box.className = "cookie-preview";
+        box.textContent = "Paste cookie JSON above to validate format.";
+        return null;
+      }
+      try {
+        let parsed = JSON.parse(raw);
+        if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.cookies)) {
+          parsed = parsed.cookies;
+        }
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error("Expected a non-empty JSON array of cookies.");
+        }
+        const domains = [...new Set(parsed.map(c => String(c.domain || "").replace(/^\./, "")).filter(Boolean))];
+        const urlInput = document.getElementById("accUrl");
+        if (!urlInput.value.trim() && domains.length > 0) {
+          if (domains.some(d => d.includes("google.com"))) {
+            urlInput.value = "https://docs.google.com/videos/";
+          } else {
+            urlInput.value = `https://www.${domains[0]}/`;
+          }
+        }
+        box.className = "cookie-preview ok";
+        box.textContent = `Valid JSON: ${parsed.length} cookies detected (${domains.slice(0, 3).join(", ")})`;
+        return parsed;
+      } catch (e) {
+        box.className = "cookie-preview err";
+        box.textContent = "Invalid JSON: " + e.message;
+        return null;
+      }
+    }
+
+    function handleCookieFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById("accCookies").value = e.target.result;
+        previewCookies();
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    async function saveAccount() {
+      const editId = document.getElementById("editAccountId").value.trim();
+      const name = document.getElementById("accName").value.trim();
+      const email = document.getElementById("accEmail").value.trim();
+      const chromeProfile = document.getElementById("accChromeProfile").value.trim();
+      const url = document.getElementById("accUrl").value.trim();
+      const notes = document.getElementById("accNotes").value.trim();
+
+      if (editId && !name) {
+        showToast("Please enter an account name", "error");
+        return;
+      }
+
+      const parsedCookies = previewCookies();
+      if (!parsedCookies) {
+        showToast("Please paste valid cookies JSON", "error");
+        return;
+      }
+
+      const btn = document.getElementById("btnSaveAccount");
+      btn.disabled = true;
+      try {
+        const endpoint = editId ? `/api/accounts/${editId}` : "/api/accounts";
+        const method = editId ? "PUT" : "POST";
+        const payload = {
+          name: name || null,
+          email,
+          chromeProfile,
+          url: url || null,
+          notes,
+          cookies: parsedCookies,
+        };
+        const res = await fetch(endpoint, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || "Save failed");
+
+        closeAccountModal();
+        const savedName = data.account?.name || name || "Account";
+        showToast(editId ? `Updated "${savedName}"` : `Added "${savedName}"`, "success");
+        await loadAccounts();
+      } catch (e) {
+        showToast("Save error: " + e.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function openCaptureModal() {
+      document.getElementById("capName").value = "";
+      document.getElementById("capEmail").value = "";
+      document.getElementById("capChromeProfile").value = "";
+      document.getElementById("capDomain").value = "google.com";
+      document.getElementById("capUrl").value = "https://docs.google.com/videos/";
+      document.getElementById("capNotes").value = "";
+      document.getElementById("captureModal").classList.add("open");
+    }
+
+    function closeCaptureModal() {
+      document.getElementById("captureModal").classList.remove("open");
+    }
+
+    async function captureFromChrome() {
+      const name = document.getElementById("capName").value.trim();
+      const email = document.getElementById("capEmail").value.trim();
+      const chromeProfile = document.getElementById("capChromeProfile").value.trim();
+      const domain = document.getElementById("capDomain").value.trim();
+      const url = document.getElementById("capUrl").value.trim();
+      const notes = document.getElementById("capNotes").value.trim();
+      const btn = document.getElementById("btnCaptureSave");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/chrome/capture", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: name || null, email, chromeProfile, domain, url: url || null, notes }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || "Capture failed");
+        closeCaptureModal();
+        showToast(`Captured ${data.account.cookieCount} cookies into "${data.account.name}"`, "success");
+        await loadAccounts();
+      } catch (e) {
+        showToast("Capture error: " + e.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    loadHealth();
+    loadAccounts();
+    setInterval(loadHealth, 5000);
+  
+    async function autoRefreshAccounts() {
+      try {
+        const r = await fetch('/api/accounts');
+        const d = await r.json();
+        const curSig = JSON.stringify(accounts.map(a => a.id + '|' + a.updatedAt + '|' + a.openCount));
+        const newSig = JSON.stringify((d.accounts || []).map(a => a.id + '|' + a.updatedAt + '|' + a.openCount));
+        if (curSig !== newSig) {
+          accounts = d.accounts || [];
+          activeAccountId = d.activeAccountId || activeAccountId;
+          renderAccounts();
+        }
+      } catch (_) {}
+    }
+    setInterval(autoRefreshAccounts, 2500);
+
+  </script>
+</body>
+</html>

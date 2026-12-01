@@ -1,0 +1,11 @@
+accounts.json
+accounts.json.tmp
+*.key
+*.secret
+.env
+profiles/
+isolated_profiles/
+hub_chrome_profile/
+__pycache__/
+*.pyc
+*.log
