@@ -15,6 +15,7 @@ import json
 import os
 import subprocess
 import time
+import urllib.request
 from typing import Any, Dict, Optional
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -101,6 +102,7 @@ def export_encrypted_vault(hub_kind: str, accounts_json_path: str) -> Dict[str, 
     os.makedirs(vault_dir, exist_ok=True)
     vault_path = os.path.join(vault_dir, f"{hub_kind}.vault.enc")
 
+    # Avoid re-encrypting if underlying plaintext SHA256 hasn't changed since last export
     digest = hashlib.sha256(plain).hexdigest()
     meta_key = f"last_export_sha_{hub_kind}"
     if cfg.get(meta_key) == digest and os.path.exists(vault_path):
@@ -182,18 +184,56 @@ def git_push_vault_sync() -> Dict[str, Any]:
 
 
 def git_pull_and_import(hub_kind: str, accounts_json_path: str) -> Dict[str, Any]:
-    """Pull latest encrypted vault from GitHub and decrypt into local accounts.json."""
+    """Fetch latest encrypted vault over HTTPS from GitHub (no Git needed on Client PC!) and decrypt into accounts.json."""
     cfg = load_local_config()
-    repo_dir = cfg.get("repo_dir")
-    if not repo_dir or not os.path.isdir(os.path.join(repo_dir, ".git")):
-        return {"ok": False, "error": "Git repo not configured"}
+    passcode = str(cfg.get("vault_passcode") or "").strip()
+    if not passcode:
+        return {"ok": False, "error": "Vault PIN not set yet"}
+
+    raw_url = f"https://raw.githubusercontent.com/khairun4000-code/xiks-ai-hub/main/vault/{hub_kind}.vault.enc?t={int(time.time())}"
     try:
-        subprocess.run(["git", "pull", "--ff-only", "origin", "main"], cwd=repo_dir, check=True, capture_output=True, text=True, timeout=25)
-        res = import_encrypted_vault(hub_kind, accounts_json_path)
+        req = urllib.request.Request(
+            raw_url,
+            headers={"User-Agent": "XiksAI-Sync/1.0", "Cache-Control": "no-cache", "Pragma": "no-cache"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            enc_bytes = resp.read()
+
+        vault_path = get_vault_file_path(hub_kind, cfg)
+        if vault_path:
+            os.makedirs(os.path.dirname(vault_path), exist_ok=True)
+            with open(vault_path, "wb") as vf:
+                vf.write(enc_bytes)
+
+        plain = decrypt_json_bytes(enc_bytes, passcode)
+        parsed = json.loads(plain.decode("utf-8"))
+
+        existing_bytes = b""
+        if os.path.exists(accounts_json_path):
+            with open(accounts_json_path, "rb") as f:
+                existing_bytes = f.read()
+
+        updated = hashlib.sha256(existing_bytes).hexdigest() != hashlib.sha256(plain).hexdigest()
+        if updated:
+            os.makedirs(os.path.dirname(accounts_json_path), exist_ok=True)
+            tmp_path = accounts_json_path + ".tmp"
+            with open(tmp_path, "wb") as f:
+                f.write(plain)
+            os.replace(tmp_path, accounts_json_path)
+
         cfg["last_sync_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
         save_local_config(cfg)
-        return {"ok": True, **res, "syncedAt": cfg["last_sync_at"]}
+        return {
+            "ok": True,
+            "updated": updated,
+            "accounts": len(parsed.get("accounts", parsed) if isinstance(parsed, dict) else parsed),
+            "syncedAt": cfg["last_sync_at"],
+        }
     except Exception as exc:
+        # Fallback to local vault file if offline
+        local_res = import_encrypted_vault(hub_kind, accounts_json_path)
+        if local_res.get("ok"):
+            return local_res
         return {"ok": False, "error": str(exc)}
 
 
