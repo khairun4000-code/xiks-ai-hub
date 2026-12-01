@@ -176,8 +176,9 @@ def git_push_vault_sync() -> Dict[str, Any]:
             timeout=15,
         )
         subprocess.run(["git", "push", "origin", "main"], cwd=repo_dir, check=True, capture_output=True, text=True, timeout=30)
-        cfg["last_sync_at"] = ts
-        save_local_config(cfg)
+        fresh_cfg = load_local_config()
+        fresh_cfg["last_sync_at"] = ts
+        save_local_config(fresh_cfg)
         return {"ok": True, "pushed": True, "syncedAt": ts}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}

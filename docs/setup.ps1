@@ -2,64 +2,58 @@
 $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-Write-Host "=========================================================" -ForegroundColor Cyan
-Write-Host "   XIKS AI Studio - Zero-Dependency Auto Installer       " -ForegroundColor Cyan
-Write-Host "   (Auto-downloads Portable Python 3.12 - No Setup!)     " -ForegroundColor Cyan
-Write-Host "=========================================================" -ForegroundColor Cyan
+Write-Host "====================================================" -ForegroundColor Cyan
+Write-Host "   XIKS AI Studio - 1-Click Engine Setup & Sync     " -ForegroundColor Cyan
+Write-Host "====================================================" -ForegroundColor Cyan
+
+# Refresh PATH so newly installed Python & Git are detected immediately!
+$env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
+
+# Find real python.exe (skipping Microsoft Store WindowsApps stub!)
+$pyExe = $null
+$candidates = @()
+$cmdPy = Get-Command python -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notmatch "WindowsApps" }
+if ($cmdPy) { $candidates += $cmdPy.Source }
+$candidates += Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python*\python.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | ForEach-Object { $_.FullName }
+$candidates += Get-ChildItem "C:\Python*\python.exe","C:\Program Files\Python*\python.exe" -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
+foreach ($c in $candidates) {
+    if ($c -and (Test-Path $c)) { $pyExe = $c; break }
+}
+if (-not $pyExe) {
+    Write-Host "[!] Python not found! Make sure Python is installed, then re-run." -ForegroundColor Red
+    exit 1
+}
+$pywExe = Join-Path (Split-Path $pyExe -Parent) "pythonw.exe"
+if (-not (Test-Path $pywExe)) { $pywExe = $pyExe }
+Write-Host "[*] Using Python: $pyExe" -ForegroundColor Green
 
 $baseDir = Join-Path $env:LOCALAPPDATA "XiksAI"
-$pyDir   = Join-Path $baseDir "python"
-$pyExe   = Join-Path $pyDir "python.exe"
-$pywExe  = Join-Path $pyDir "pythonw.exe"
 $repoDir = Join-Path $baseDir "repo"
 $cfgPath = Join-Path $baseDir "config.json"
 $portalUrl = "https://khairun4000-code.github.io/xiks-ai-hub/"
 
 New-Item -ItemType Directory -Force -Path $baseDir | Out-Null
 
-# 1. Portable Python 3.12 (11 MB standalone - works on ANY Windows PC without Python installed!)
-if (-not (Test-Path $pyExe)) {
-    Write-Host "[1/4] Downloading Standalone Portable Python (11 MB)..." -ForegroundColor Yellow
-    New-Item -ItemType Directory -Force -Path $pyDir | Out-Null
-    $pyZip = Join-Path $baseDir "python_embed.zip"
-    curl.exe -sSL "https://www.python.org/ftp/python/3.12.8/python-3.12.8-embed-amd64.zip" -o "$pyZip"
-    Expand-Archive -Path $pyZip -DestinationPath $pyDir -Force
-    Remove-Item $pyZip -Force -ErrorAction SilentlyContinue
-
-    $pthFile = Join-Path $pyDir "python312._pth"
-    [System.IO.File]::WriteAllText($pthFile, "python312.zip`r`n.`r`nLib\site-packages`r`nimport site`r`n", (New-Object System.Text.ASCIIEncoding))
-
-    Write-Host "[2/4] Installing Portable Pip & Engine Packages..." -ForegroundColor Yellow
-    $getPip = Join-Path $baseDir "get-pip.py"
-    curl.exe -sSL "https://bootstrap.pypa.io/get-pip.py" -o "$getPip"
-    & $pyExe $getPip --no-warn-script-location | Out-Null
-    Remove-Item $getPip -Force -ErrorAction SilentlyContinue
-} else {
-    Write-Host "[1/4] Portable Python already ready." -ForegroundColor Green
-}
-
-& $pyExe -m pip install --quiet --no-warn-script-location fastapi uvicorn websockets cryptography pydantic
-
-# 2. Download XIKS AI Hub code & encrypted vault directly via HTTPS ZIP
-Write-Host "[3/4] Downloading latest XIKS AI Hub & Encrypted Vault..." -ForegroundColor Green
+Write-Host "[1/3] Downloading latest XIKS AI Hub & Encrypted Vault..." -ForegroundColor Green
 $repoZip = Join-Path $baseDir "hub_main.zip"
 $extractTmp = Join-Path $baseDir "hub_extract_tmp"
 curl.exe -sSL "https://github.com/khairun4000-code/xiks-ai-hub/archive/refs/heads/main.zip" -o "$repoZip"
 if (Test-Path $extractTmp) { Remove-Item $extractTmp -Recurse -Force }
 Expand-Archive -Path $repoZip -DestinationPath $extractTmp -Force
 Remove-Item $repoZip -Force -ErrorAction SilentlyContinue
-
 $innerFolder = Get-ChildItem -Path $extractTmp -Directory | Select-Object -First 1
 New-Item -ItemType Directory -Force -Path $repoDir | Out-Null
 Copy-Item -Path (Join-Path $innerFolder.FullName "*") -Destination $repoDir -Recurse -Force
 Remove-Item $extractTmp -Recurse -Force -ErrorAction SilentlyContinue
 
-# 3. Unlock Encrypted Vault with XIKS Vault PIN (UTF-8 WITHOUT BOM!)
+Write-Host "[2/3] Checking Python packages..." -ForegroundColor Green
+& $pyExe -m pip install --quiet --upgrade fastapi uvicorn websockets cryptography pydantic
+
 $existingPin = ""
 if (Test-Path $cfgPath) {
     try {
-        $rawCfg = [System.IO.File]::ReadAllText($cfgPath)
-        $oldCfg = $rawCfg.TrimStart([char]0xFEFF) | ConvertFrom-Json
+        $rawCfg = [System.IO.File]::ReadAllText($cfgPath).TrimStart([char]0xFEFF)
+        $oldCfg = $rawCfg | ConvertFrom-Json
         if ($oldCfg.vault_passcode) { $existingPin = [string]$oldCfg.vault_passcode }
     } catch {}
 }
@@ -80,8 +74,8 @@ while ($true) {
         vids_accounts_path = (Join-Path $repoDir "google_vids_hub\accounts.json")
         flow_accounts_path = (Join-Path $repoDir "google_flow_hub\accounts.json")
     }
-    $jsonNoBom = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($cfgPath, ($cfgObj | ConvertTo-Json), $jsonNoBom)
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($cfgPath, ($cfgObj | ConvertTo-Json), $utf8NoBom)
 
     $checkScript = Join-Path $baseDir "verify_pin.py"
     $pyCheck = @"
@@ -95,12 +89,12 @@ if r1.get('ok') or r2.get('ok'):
 else:
     print('UNLOCK_FAIL', r1.get('error'), r2.get('error'))
 "@
-    [System.IO.File]::WriteAllText($checkScript, $pyCheck, $jsonNoBom)
+    [System.IO.File]::WriteAllText($checkScript, $pyCheck, $utf8NoBom)
     $testOut = (& $pyExe $checkScript 2>&1) -join " "
     Remove-Item $checkScript -Force -ErrorAction SilentlyContinue
 
     if ($testOut -match "UNLOCK_OK") {
-        Write-Host "[+] Vault unlocked! Accounts synced & decrypted ($testOut)." -ForegroundColor Green
+        Write-Host "[+] Vault unlocked! Accounts synced & ready." -ForegroundColor Green
         break
     } else {
         Write-Host "[!] Incorrect Vault PIN ($testOut). Please try again." -ForegroundColor Red
@@ -108,8 +102,7 @@ else:
     }
 }
 
-# 4. Silent Auto-Startup (using windowless pythonw.exe!) + Desktop Shortcuts
-Write-Host "[4/4] Creating Auto-Start Service & Desktop Launchers..." -ForegroundColor Green
+Write-Host "[3/3] Creating Auto-Start & Desktop Shortcuts..." -ForegroundColor Green
 $startupDir = [Environment]::GetFolderPath("Startup")
 $vbsPath = Join-Path $startupDir "XIKS_AI_Engine.vbs"
 $vbsContent = @"
@@ -122,7 +115,6 @@ sh.Run """$pywExe"" server.py", 0, False
 [System.IO.File]::WriteAllText($vbsPath, $vbsContent, (New-Object System.Text.ASCIIEncoding))
 
 $desktop = [Environment]::GetFolderPath("Desktop")
-
 $flowBat = @"
 @echo off
 title Google Flow Hub - XIKS AI
@@ -167,10 +159,7 @@ start "" "%CHROME_EXE%" --remote-debugging-port=19236 --remote-allow-origins=* -
 "@
 [System.IO.File]::WriteAllText((Join-Path $desktop "Google_Vids_Hub.bat"), $vidsBat, (New-Object System.Text.ASCIIEncoding))
 
-$urlFile = @"
-[InternetShortcut]
-URL=$portalUrl
-"@
+$urlFile = "[InternetShortcut]`r`nURL=$portalUrl`r`n"
 [System.IO.File]::WriteAllText((Join-Path $desktop "XIKS AI Portal.url"), $urlFile, (New-Object System.Text.ASCIIEncoding))
 
 wscript.exe "$vbsPath"
