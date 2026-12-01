@@ -351,11 +351,11 @@
         এই নতুন পিসিতে প্রথমবার <strong>XIKS AI Multi-Account Hub</strong> চালু করতে নিচের যেকোনো একটি ধাপ ব্যবহার করুন। একবার চালু করলেই এই পিসিতে পিসি অন করার সাথে সাথে অটোমেটিক সব সাইন-ইন অ্যাকাউন্ট এখানে চলে আসবে!
       </p>
       <div style="display:flex; gap:12px; flex-wrap:wrap;">
-        <a class="btn btn-primary" href="./XIKS_AI_Setup.bat" download="XIKS_AI_Setup.bat">⬇ Download 1-Click Installer (XIKS_AI_Setup.bat)</a>
+        <a class="btn btn-primary" href="https://raw.githubusercontent.com/khairun4000-code/xiks-ai-hub/main/docs/XIKS_AI_Setup.bat" download="XIKS_AI_Setup.bat">⬇ Download 1-Click Installer (XIKS_AI_Setup.bat)</a>
         <button class="btn" onclick="copyPsCommand()">📋 Copy PowerShell 1-Line Setup</button>
       </div>
       <div class="cmd-box">
-        <span id="psCmdText">powershell -ExecutionPolicy Bypass -Command "irm https://khairun4000-code.github.io/xiks-ai-hub/setup.ps1 | iex"</span>
+        <span id="psCmdText">powershell -NoProfile -ExecutionPolicy Bypass -Command "irm ('https://raw.githubusercontent.com/khairun4000-code/xiks-ai-hub/main/docs/setup.ps1?v='+(Get-Random)) | iex"</span>
       </div>
       <p style="margin-top:14px; margin-bottom:0; font-size:12.5px;">
         নোট: ব্রাউজারে <em>"Connect to devices on your local network"</em> পপআপ এলে <strong>Allow</strong> ক্লিক করুন।

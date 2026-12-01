@@ -64,7 +64,7 @@ def load_local_config() -> Dict[str, Any]:
     if not os.path.exists(LOCAL_CONFIG_PATH):
         return {}
     try:
-        with open(LOCAL_CONFIG_PATH, "r", encoding="utf-8") as f:
+        with open(LOCAL_CONFIG_PATH, "r", encoding="utf-8-sig") as f:
             data = json.load(f)
             return data if isinstance(data, dict) else {}
     except Exception:
