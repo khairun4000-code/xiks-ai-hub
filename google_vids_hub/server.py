@@ -15,6 +15,10 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if sys.stdout is None:
+    sys.stdout = open(os.path.join(BASE_DIR, "server.log"), "a", encoding="utf-8")
+if sys.stderr is None:
+    sys.stderr = open(os.path.join(BASE_DIR, "server.log"), "a", encoding="utf-8")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 ACCOUNTS_FILE = os.path.join(BASE_DIR, "accounts.json")
 if BASE_DIR not in sys.path:

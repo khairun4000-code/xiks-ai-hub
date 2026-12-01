@@ -100,11 +100,6 @@ def ensure_chrome_running(initial_url: str = "http://127.0.0.1:5010") -> Dict[st
 
     ensure_unsigned_profile_prefs()
     chrome_exe = find_chrome_exe()
-    block_rules = (
-        "MAP mail.google.com 127.0.0.1, MAP inbox.google.com 127.0.0.1, "
-        "MAP myaccount.google.com 127.0.0.1, MAP passwords.google.com 127.0.0.1, "
-        "MAP contacts.google.com 127.0.0.1, MAP takeout.google.com 127.0.0.1"
-    )
     subprocess.Popen(
         [
             "cmd.exe",
@@ -115,7 +110,6 @@ def ensure_chrome_running(initial_url: str = "http://127.0.0.1:5010") -> Dict[st
             f"--remote-debugging-port={CDP_PORT}",
             "--remote-allow-origins=*",
             f"--user-data-dir={CHROME_PROFILE_DIR}",
-            f"--host-resolver-rules={block_rules}",
             "--no-first-run",
             "--no-default-browser-check",
             initial_url,

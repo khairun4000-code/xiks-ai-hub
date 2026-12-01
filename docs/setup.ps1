@@ -1,4 +1,5 @@
-﻿$ErrorActionPreference = "Stop"
+
+$ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -23,8 +24,8 @@ if (-not $pyExe) {
     Write-Host "[!] Python not found! Make sure Python is installed, then re-run." -ForegroundColor Red
     exit 1
 }
-$pywExe = Join-Path (Split-Path $pyExe -Parent) "pythonw.exe"
-if (-not (Test-Path $pywExe)) { $pywExe = $pyExe }
+$realPy = (& $pyExe -c "import sys; print(sys.executable)").Trim()
+if ($realPy -and (Test-Path $realPy)) { $pyExe = $realPy }
 Write-Host "[*] Using Python: $pyExe" -ForegroundColor Green
 
 $baseDir = Join-Path $env:LOCALAPPDATA "XiksAI"
@@ -102,38 +103,25 @@ else:
     }
 }
 
-Write-Host "[3/3] Creating Auto-Start & Desktop Shortcuts..." -ForegroundColor Green
-$startupDir = [Environment]::GetFolderPath("Startup")
-$vbsPath = Join-Path $startupDir "XIKS_AI_Engine.vbs"
-$vbsContent = @"
-Set sh = CreateObject("WScript.Shell")
-sh.CurrentDirectory = "$repoDir\google_vids_hub"
-sh.Run """$pywExe"" server.py", 0, False
-sh.CurrentDirectory = "$repoDir\google_flow_hub"
-sh.Run """$pywExe"" server.py", 0, False
-"@
-[System.IO.File]::WriteAllText($vbsPath, $vbsContent, (New-Object System.Text.ASCIIEncoding))
-
+Write-Host "[3/3] Starting Hub Servers & Updating Desktop Launchers..." -ForegroundColor Green
 $desktop = [Environment]::GetFolderPath("Desktop")
+
 $flowBat = @"
 @echo off
 title Google Flow Hub - XIKS AI
 set "APP_DIR=$repoDir\google_flow_hub"
 set "PROFILE_DIR=%APP_DIR%\hub_chrome_profile"
 set "DASHBOARD_URL=http://127.0.0.1:5010"
-set "BLOCK_RULES=MAP mail.google.com 127.0.0.1, MAP inbox.google.com 127.0.0.1, MAP myaccount.google.com 127.0.0.1, MAP passwords.google.com 127.0.0.1, MAP contacts.google.com 127.0.0.1, MAP takeout.google.com 127.0.0.1"
 "$pyExe" -c "import sys; sys.path.insert(0, r'%APP_DIR%'); import chrome_cdp, vault_sync; chrome_cdp.ensure_unsigned_profile_prefs(); vault_sync.git_pull_and_import('flow', r'%APP_DIR%\accounts.json')" >nul 2>&1
 netstat -ano | findstr "127.0.0.1:5010 " | findstr "LISTENING" >nul 2>&1
 if %errorlevel% neq 0 (
-    pushd "%APP_DIR%"
-    start "" "$pywExe" server.py
-    popd
-    timeout /t 2 /nobreak >nul
+    start /min "Google Flow Hub Server" cmd /c "cd /d "%APP_DIR%" && "$pyExe" server.py"
+    timeout /t 3 /nobreak >nul
 )
 set "CHROME_EXE=C:\Program Files\Google\Chrome\Application\chrome.exe"
 if not exist "%CHROME_EXE%" set "CHROME_EXE=C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
 if not exist "%CHROME_EXE%" set "CHROME_EXE=%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"
-start "" "%CHROME_EXE%" --remote-debugging-port=19237 --remote-allow-origins=* --user-data-dir="%PROFILE_DIR%" --host-resolver-rules="%BLOCK_RULES%" --no-first-run --no-default-browser-check "%DASHBOARD_URL%"
+start "" "%CHROME_EXE%" --remote-debugging-port=19237 --remote-allow-origins=* --user-data-dir="%PROFILE_DIR%" --no-first-run --no-default-browser-check "%DASHBOARD_URL%"
 "@
 [System.IO.File]::WriteAllText((Join-Path $desktop "Google_Flow_Hub.bat"), $flowBat, (New-Object System.Text.ASCIIEncoding))
 
@@ -143,26 +131,24 @@ title Google Vids Hub - XIKS AI
 set "APP_DIR=$repoDir\google_vids_hub"
 set "PROFILE_DIR=%APP_DIR%\hub_chrome_profile"
 set "DASHBOARD_URL=http://127.0.0.1:5009"
-set "BLOCK_RULES=MAP mail.google.com 127.0.0.1, MAP inbox.google.com 127.0.0.1, MAP myaccount.google.com 127.0.0.1, MAP passwords.google.com 127.0.0.1, MAP contacts.google.com 127.0.0.1, MAP takeout.google.com 127.0.0.1"
 "$pyExe" -c "import sys; sys.path.insert(0, r'%APP_DIR%'); import chrome_cdp, vault_sync; chrome_cdp.ensure_unsigned_profile_prefs(); vault_sync.git_pull_and_import('vids', r'%APP_DIR%\accounts.json')" >nul 2>&1
 netstat -ano | findstr "127.0.0.1:5009 " | findstr "LISTENING" >nul 2>&1
 if %errorlevel% neq 0 (
-    pushd "%APP_DIR%"
-    start "" "$pywExe" server.py
-    popd
-    timeout /t 2 /nobreak >nul
+    start /min "Google Vids Hub Server" cmd /c "cd /d "%APP_DIR%" && "$pyExe" server.py"
+    timeout /t 3 /nobreak >nul
 )
 set "CHROME_EXE=C:\Program Files\Google\Chrome\Application\chrome.exe"
 if not exist "%CHROME_EXE%" set "CHROME_EXE=C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
 if not exist "%CHROME_EXE%" set "CHROME_EXE=%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"
-start "" "%CHROME_EXE%" --remote-debugging-port=19236 --remote-allow-origins=* --user-data-dir="%PROFILE_DIR%" --host-resolver-rules="%BLOCK_RULES%" --no-first-run --no-default-browser-check "%DASHBOARD_URL%"
+start "" "%CHROME_EXE%" --remote-debugging-port=19236 --remote-allow-origins=* --user-data-dir="%PROFILE_DIR%" --no-first-run --no-default-browser-check "%DASHBOARD_URL%"
 "@
 [System.IO.File]::WriteAllText((Join-Path $desktop "Google_Vids_Hub.bat"), $vidsBat, (New-Object System.Text.ASCIIEncoding))
 
 $urlFile = "[InternetShortcut]`r`nURL=$portalUrl`r`n"
 [System.IO.File]::WriteAllText((Join-Path $desktop "XIKS AI Portal.url"), $urlFile, (New-Object System.Text.ASCIIEncoding))
 
-wscript.exe "$vbsPath"
+Start-Process -WindowStyle Minimized -FilePath $pyExe -ArgumentList "server.py" -WorkingDirectory "$repoDir\google_vids_hub"
+Start-Process -WindowStyle Minimized -FilePath $pyExe -ArgumentList "server.py" -WorkingDirectory "$repoDir\google_flow_hub"
 Start-Sleep -Seconds 3
 Start-Process $portalUrl
 Write-Host "[+] ALL DONE! XIKS AI Studio is live!" -ForegroundColor Green
